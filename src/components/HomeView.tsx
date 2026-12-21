@@ -36,7 +36,6 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
   const [showTour, setShowTour] = useState(false);
   const [showImport, setShowImport] = useState(false);
-  const [showBeats, setShowBeats] = useState(false);
   const [moveNote, setMoveNote] = useState<Note | null>(null);
 
   const handleMoveToAlbum = async (noteId: string, albumId: string | null) => {
@@ -80,7 +79,7 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
   const tabs: { id: FilterTab; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'albums', label: 'Albums' },
-    { id: 'beats', label: 'Beats' },
+    { id: 'beats', label: 'Library' },
     { id: 'needs_recording', label: 'Recording' },
     { id: 'in_progress', label: 'Writing' },
     { id: 'complete', label: 'Complete' },

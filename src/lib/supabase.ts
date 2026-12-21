@@ -45,6 +45,7 @@ export interface Beat {
   title: string;
   audio_url: string;
   bpm: number | null;
+  kind: 'beat' | 'track';
   created_at: string;
 }
 

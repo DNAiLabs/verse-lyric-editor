@@ -39,8 +39,8 @@ const STEPS: { title: string; body: string; icon: string }[] = [
     icon: '🎧',
   },
   {
-    title: 'Beats: your sound library',
-    body: 'The Beats tab is the studio\'s sound library. Upload any beat or instrumental once, play it anywhere from the bottom player, and attach it to a note so it loads automatically when you write to it.',
+    title: 'Sound Library: beats and tracks',
+    body: 'The Library tab holds every sound you upload — beats to write to, and full tracks or reference songs. MP3, WAV, M4A, FLAC, anything. Play from the docked player anywhere, and attach audio to a note so it loads automatically when you write to it.',
     icon: '🎵',
   },
   {
