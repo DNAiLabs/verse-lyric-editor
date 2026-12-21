@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   Plus, Music, FileText, Mic, Sparkles, Clock, MoreVertical, Trash2,
-  Disc3, ChevronRight, Layers,
+  Disc3, ChevronRight, Layers, HelpCircle, FolderInput,
 } from 'lucide-react';
 import { supabase, type Note, type Album, type NoteStatus } from '@/lib/supabase';
+import { GuidedTour } from '@/components/GuidedTour';
+import { ImportModal } from '@/components/ImportModal';
+import { BeatsView } from '@/components/Beats';
 import type { StudioTheme } from '@/lib/themes';
 
 interface HomeViewProps {
@@ -14,7 +17,7 @@ interface HomeViewProps {
   onNewAlbum: () => void;
 }
 
-type FilterTab = 'all' | 'albums' | 'needs_recording' | 'in_progress' | 'complete';
+type FilterTab = 'all' | 'albums' | 'beats' | 'needs_recording' | 'in_progress' | 'complete';
 
 const STATUS_CONFIG: Record<NoteStatus, { label: string; color: string; dot: string }> = {
   concept: { label: 'Concept', color: '#fbbf24', dot: '#fbbf24' },
@@ -30,6 +33,19 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
   const [filter, setFilter] = useState<FilterTab>('all');
   const [fabOpen, setFabOpen] = useState(false);
   const [menuNote, setMenuNote] = useState<string | null>(null);
+  const [homeMenuOpen, setHomeMenuOpen] = useState(false);
+  const [showTour, setShowTour] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [showBeats, setShowBeats] = useState(false);
+  const [moveNote, setMoveNote] = useState<Note | null>(null);
+
+  const handleMoveToAlbum = async (noteId: string, albumId: string | null) => {
+    setMenuNote(null);
+    setMoveNote(null);
+    const { error } = await supabase.from('notes').update({ album_id: albumId, track_number: albumId ? undefined : null }).eq('id', noteId);
+    if (error) { console.error('Failed to move note:', error); return; }
+    setNotes((prev) => prev.map((n) => (n.id === noteId ? { ...n, album_id: albumId } : n)));
+  };
 
   const loadData = useCallback(async () => {
     const [notesRes, albumsRes] = await Promise.all([
@@ -55,7 +71,7 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
 
   const filteredNotes = notes.filter((n) => {
     if (filter === 'all') return true;
-    if (filter === 'albums') return false;
+    if (filter === 'albums' || filter === 'beats') return false;
     return n.status === filter;
   });
 
@@ -64,10 +80,20 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
   const tabs: { id: FilterTab; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'albums', label: 'Albums' },
+    { id: 'beats', label: 'Beats' },
     { id: 'needs_recording', label: 'Recording' },
     { id: 'in_progress', label: 'Writing' },
     { id: 'complete', label: 'Complete' },
   ];
+
+  if (filter === 'beats') {
+    return (
+      <>
+        <BeatsView theme={theme} onBack={() => setFilter('all')} />
+        {showTour && <GuidedTour theme={theme} onDone={() => setShowTour(false)} />}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full" style={{ background: theme.bg, color: theme.text }}>
@@ -77,8 +103,48 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
           <h1 className="text-2xl font-bold tracking-tight">VerseAI Notes</h1>
           <p className="text-xs mt-0.5" style={{ color: theme.textFaint }}>The Lyricist's Pro Studio Notepad</p>
         </div>
-        <div className="flex items-center justify-center w-10 h-10 rounded-xl" style={{ background: theme.accentSoft, border: `1px solid ${theme.border}` }}>
-          <Mic className="w-5 h-5" style={{ color: theme.accentText }} />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowTour(true)}
+            className="flex items-center justify-center w-10 h-10 rounded-xl transition-colors active:scale-90"
+            style={{ background: theme.accentSoft, border: `1px solid ${theme.border}` }}
+            title="Guided tour"
+          >
+            <HelpCircle className="w-5 h-5" style={{ color: theme.accentText }} />
+          </button>
+          <div className="relative">
+            <button
+              onClick={() => setHomeMenuOpen(!homeMenuOpen)}
+              className="flex items-center justify-center w-10 h-10 rounded-xl transition-colors active:scale-90"
+              style={{ background: theme.bgElevated, border: `1px solid ${theme.border}` }}
+            >
+              <MoreVertical className="w-5 h-5" style={{ color: theme.textMuted }} />
+            </button>
+            {homeMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setHomeMenuOpen(false)} />
+                <div className="absolute right-0 top-full mt-2 z-20 w-52 rounded-xl overflow-hidden border shadow-2xl animate-fade-in" style={{ background: theme.bgElevated, borderColor: theme.border }}>
+                  <button
+                    onClick={() => { setHomeMenuOpen(false); setShowTour(true); }}
+                    className="flex items-center gap-2.5 px-4 py-3 text-sm w-full hover:bg-white/5"
+                    style={{ color: theme.text }}
+                  >
+                    <HelpCircle className="w-4 h-4" style={{ color: theme.accentText }} /> Guided Tour
+                  </button>
+                  <button
+                    onClick={() => { setHomeMenuOpen(false); setShowImport(true); }}
+                    className="flex items-center gap-2.5 px-4 py-3 text-sm w-full hover:bg-white/5"
+                    style={{ color: theme.text }}
+                  >
+                    <FolderInput className="w-4 h-4" style={{ color: theme.accentText }} /> Import Notes
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl" style={{ background: theme.accentSoft, border: `1px solid ${theme.border}` }}>
+            <Mic className="w-5 h-5" style={{ color: theme.accentText }} />
+          </div>
         </div>
       </header>
 
@@ -157,14 +223,21 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
                 <div className="grid grid-cols-2 gap-3">
                   {filteredNotes.map((note) => {
                     const status = STATUS_CONFIG[note.status];
+                    const folder = albums.find((a) => a.id === note.album_id);
                     const preview = note.lyrics.split('\n').filter((l) => l.trim()).slice(0, 4).join('\n');
                     return (
-                      <div
-                        key={note.id}
-                        className="relative rounded-2xl border overflow-hidden cursor-pointer transition-all active:scale-[0.97]"
-                        style={{ background: theme.bgCard, borderColor: theme.border }}
-                        onClick={() => onOpenNote(note)}
-                      >
+                        <div
+                          key={note.id}
+                          className="relative rounded-2xl border overflow-hidden cursor-pointer transition-all active:scale-[0.97]"
+                          style={{ background: theme.bgCard, borderColor: theme.border }}
+                          onClick={() => onOpenNote(note)}
+                        >
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setMenuNote(menuNote === note.id ? null : note.id); }}
+                            className="absolute top-2 right-9 z-10 flex items-center justify-center w-6 h-6 rounded-full bg-black/40 backdrop-blur-sm"
+                          >
+                            <MoreVertical className="w-3.5 h-3.5 text-white/80" />
+                          </button>
                         {/* Cover art or gradient header */}
                         <div className="h-20 relative overflow-hidden">
                           {note.cover_art_url ? (
@@ -200,10 +273,23 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
                               <span className="text-[10px]" style={{ color: theme.textFaint }}>{note.bpm} BPM</span>
                             )}
                           </div>
+                          {folder && (
+                            <div className="flex items-center gap-1 mt-1.5">
+                              <Disc3 className="w-2.5 h-2.5" style={{ color: theme.textFaint }} />
+                              <span className="text-[10px] truncate" style={{ color: theme.textFaint }}>{folder.title}</span>
+                            </div>
+                          )}
                         </div>
                         {/* Menu */}
                         {menuNote === note.id && (
                           <div className="absolute top-10 right-2 z-20 rounded-xl overflow-hidden border shadow-2xl animate-fade-in" style={{ background: theme.bgElevated, borderColor: theme.border }}>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setMenuNote(null); setMoveNote(note); }}
+                              className="flex items-center gap-2 px-3 py-2 text-xs hover:bg-white/5 w-full"
+                              style={{ color: theme.text }}
+                            >
+                              <FolderInput className="w-3.5 h-3.5" /> Move to Folder
+                            </button>
                             <button
                               onClick={(e) => { e.stopPropagation(); handleDeleteNote(note.id); }}
                               className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-red-500/10 w-full"
@@ -252,6 +338,60 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
           <Plus className={`w-6 h-6 transition-transform duration-300 ${fabOpen ? 'rotate-45' : ''}`} />
         </button>
       </div>
+
+      {/* Move to Folder picker */}
+      {moveNote && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm animate-fade-in" onClick={() => setMoveNote(null)}>
+          <div
+            className="w-full max-w-sm mx-4 rounded-2xl overflow-hidden border shadow-2xl animate-slide-up max-h-[80vh] flex flex-col"
+            style={{ background: theme.bgElevated, borderColor: theme.border }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 flex-shrink-0" style={{ borderBottom: `1px solid ${theme.border}` }}>
+              <h2 className="text-base font-bold">Move "{moveNote.title}"</h2>
+              <p className="text-[11px] mt-0.5" style={{ color: theme.textFaint }}>Pick an album folder, or keep it loose</p>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-1.5">
+              <button
+                onClick={() => handleMoveToAlbum(moveNote.id, null)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left"
+                style={{ background: theme.bgCard, borderColor: !moveNote.album_id ? theme.accent : theme.border }}
+              >
+                <FileText className="w-4 h-4" style={{ color: theme.textMuted }} />
+                <span className="text-sm font-medium">No folder (loose note)</span>
+              </button>
+              {albums.map((album) => (
+                <button
+                  key={album.id}
+                  onClick={() => handleMoveToAlbum(moveNote.id, album.id)}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left"
+                  style={{ background: theme.bgCard, borderColor: moveNote.album_id === album.id ? theme.accent : theme.border }}
+                >
+                  <Disc3 className="w-4 h-4" style={{ color: theme.accentText }} />
+                  <span className="text-sm font-medium truncate">{album.title}</span>
+                </button>
+              ))}
+              {albums.length === 0 && (
+                <p className="text-xs text-center py-4" style={{ color: theme.textFaint }}>
+                  No album folders yet. Create one with the + button first.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Guided Tour */}
+      {showTour && <GuidedTour theme={theme} onDone={() => setShowTour(false)} />}
+
+      {/* Import Modal */}
+      {showImport && (
+        <ImportModal
+          theme={theme}
+          onClose={() => setShowImport(false)}
+          onImported={(created) => setNotes((prev) => [...created, ...prev])}
+        />
+      )}
     </div>
   );
 }

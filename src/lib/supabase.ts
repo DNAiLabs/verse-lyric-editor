@@ -40,9 +40,18 @@ export interface Album {
 
 export type NoteStatus = 'concept' | 'in_progress' | 'needs_recording' | 'complete';
 
+export interface Beat {
+  id: string;
+  title: string;
+  audio_url: string;
+  bpm: number | null;
+  created_at: string;
+}
+
 export interface Note {
   id: string;
   album_id: string | null;
+  beat_id: string | null;
   title: string;
   lyrics: string;
   status: NoteStatus;

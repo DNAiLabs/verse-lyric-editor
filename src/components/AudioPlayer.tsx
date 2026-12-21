@@ -5,10 +5,11 @@ interface AudioPlayerProps {
   url: string;
   title: string;
   onRemove?: () => void;
+  onPlayStateChange?: (playing: boolean) => void;
   accent: string;
 }
 
-export function AudioPlayer({ url, title, onRemove, accent }: AudioPlayerProps) {
+export function AudioPlayer({ url, title, onRemove, onPlayStateChange, accent }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -34,6 +35,10 @@ export function AudioPlayer({ url, title, onRemove, accent }: AudioPlayerProps) 
       audio.removeEventListener('ended', onEnd);
     };
   }, [looping]);
+
+  useEffect(() => {
+    onPlayStateChange?.(playing);
+  }, [playing, onPlayStateChange]);
 
   const toggle = () => {
     const audio = audioRef.current;

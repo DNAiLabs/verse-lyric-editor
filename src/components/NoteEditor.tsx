@@ -4,7 +4,7 @@ import {
   Headphones, Trash2, CheckCircle2, Save, MessageCircle, Layers, Hash,
   Zap, Activity, X, FileText, Disc3,
 } from 'lucide-react';
-import { supabase, type Note, type NoteStatus, type Persona, type FlowProfile, type NotePhoto, type ActiveMode } from '@/lib/supabase';
+import { supabase, type Note, type NoteStatus, type Persona, type FlowProfile, type NotePhoto, type ActiveMode, type Beat } from '@/lib/supabase';
 import { analyzeLyrics, getTotalBars, getAvgSyllablesPerBar, getFlowPace, detectRhymes, type LineAnalysis } from '@/lib/lyrics';
 import { generateSuggestions } from '@/lib/copilot';
 import { uploadNotePhoto, uploadNoteAudio, deleteStorageObject } from '@/lib/storage';
@@ -12,6 +12,7 @@ import { AudioPlayer } from '@/components/AudioPlayer';
 import { PhotoModal } from '@/components/PhotoModal';
 import { LyricChat } from '@/components/LyricChat';
 import { ManagePersonasModal } from '@/components/ManagePersonasModal';
+import { BeatPickerModal } from '@/components/Beats';
 import type { StudioTheme } from '@/lib/themes';
 
 const MUSICAL_KEYS = [
@@ -53,6 +54,8 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
   const [photos, setPhotos] = useState<NotePhoto[]>([]);
   const [audioUrl, setAudioUrl] = useState(note.audio_url);
   const [audioTitle, setAudioTitle] = useState(note.audio_title);
+  const [beatId, setBeatId] = useState<string | null>(note.beat_id);
+  const [beatPickerOpen, setBeatPickerOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -97,6 +100,7 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
       active_flow_profile_id: activeFlowProfileId,
       audio_url: audioUrl,
       audio_title: audioTitle,
+      beat_id: beatId,
       updated_at: new Date().toISOString(),
     };
     (async () => {
@@ -109,13 +113,13 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
         setTimeout(() => setSaveStatus('idle'), 1500);
       }
     })();
-  }, [note.id, title, lyrics, bpm, musicalKey, status, activePersonaId, activeFlowProfileId, audioUrl, audioTitle]);
+  }, [note.id, title, lyrics, bpm, musicalKey, status, activePersonaId, activeFlowProfileId, audioUrl, audioTitle, beatId]);
 
   useEffect(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => saveNote(), 1200);
     return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
-  }, [title, lyrics, bpm, musicalKey, status, mode, audioUrl, audioTitle, saveNote]);
+  }, [title, lyrics, bpm, musicalKey, status, mode, audioUrl, audioTitle, beatId, saveNote]);
 
   const lines: LineAnalysis[] = analyzeLyrics(lyrics);
   const totalBars = getTotalBars(lines);
@@ -420,6 +424,15 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
           <Headphones className="w-4 h-4" /> Audio
         </button>
         <button
+          onClick={() => setBeatPickerOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors active:scale-95"
+          style={beatId
+            ? { background: theme.accentSoft, color: theme.accentText, border: `1px solid ${theme.accent}40` }
+            : { background: theme.bgElevated, color: theme.textMuted, border: `1px solid ${theme.border}` }}
+        >
+          <Music className="w-4 h-4" /> Beat
+        </button>
+        <button
           onClick={handleClearLyrics}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors active:scale-95"
           style={{ background: theme.bgElevated, color: theme.textMuted, border: `1px solid ${theme.border}` }}
@@ -592,6 +605,20 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
           onAdd={handlePersonaAdd}
           onEdit={handlePersonaEdit}
           onDelete={handlePersonaDelete}
+        />
+      )}
+
+      {/* Beat Picker */}
+      {beatPickerOpen && (
+        <BeatPickerModal
+          theme={theme}
+          onClose={() => setBeatPickerOpen(false)}
+          onPick={(beat: Beat) => {
+            setBeatId(beat.id);
+            setAudioUrl(beat.audio_url);
+            setAudioTitle(beat.title);
+            setBeatPickerOpen(false);
+          }}
         />
       )}
     </div>
