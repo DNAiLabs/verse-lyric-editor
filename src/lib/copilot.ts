@@ -69,6 +69,30 @@ export function generateLyricResponse(
   const avgSyl = getAvgSyllablesPerBar(lines);
   const pace = getFlowPace(bpm, avgSyl);
   const { scheme, pairs } = detectRhymeScheme(lines);
+  const previousAssistant = [...history].reverse().find((message) => message.role === 'assistant')?.content;
+
+  if (msg.includes('generic') || msg.includes('same answer') || msg.includes('repeating') || msg.includes('repeat yourself')) {
+    const detail = totalBars > 0
+      ? `This note currently has ${totalBars} bars at ${avgSyl} syllables per bar, with a ${scheme || 'still-forming'} rhyme pattern.`
+      : 'This note is still blank, so there is not enough material for a real critique yet.';
+    return `You're right — I gave you a menu instead of answering what you actually said. ${detail} Ask me one concrete thing about the page, or paste a line you want to work on, and I'll respond to that directly.`;
+  }
+
+  if (msg.includes('what should we write') || msg.includes('what should i write') || msg.includes('where do we start')) {
+    if (nonEmpty.length === 0) {
+      return 'Start with one true detail from the moment you want this song to capture: a place, a person, or a sentence you wish you had said. Write that detail plainly first; we can turn it into a hook after it has something real behind it.';
+    }
+    const opening = nonEmpty[0].text.trim();
+    return `Build from your opening line, “${opening}”. Ask what changed immediately before that moment, then write four bars answering that question. Keep the first version literal — the strongest angle is usually hiding in the detail before the metaphor.`;
+  }
+
+  if (msg === 'hi' || msg === 'hey' || msg === 'hello' || msg.includes('can you hear me')) {
+    return `I'm here. This note has ${totalBars} bars${avgSyl > 0 ? ` averaging ${avgSyl} syllables` : ''}. Tell me whether you want to develop the idea, tighten a line, or change the flow, and I'll stay focused on that.`;
+  }
+
+  if (msg.includes('free talk') || msg.includes('general question') || msg.includes('talk to me')) {
+    return `I can keep the conversation focused on your writing, but I should be clear: this version is a local lyric coach, not a connected general-purpose AI. I can still respond to the actual words you send instead of forcing every question into a menu. What are you thinking about right now?`;
+  }
 
   if (msg.includes('hook') || msg.includes('chorus')) {
     return "Let's sharpen that hook. A great hook should be the most memorable part of the track — short, repeatable, and emotionally resonant. Try distilling your hook down to 2-4 bars with a melodic cadence that sticks. What's the core emotion or message you want listeners to walk away with?";
@@ -130,18 +154,20 @@ export function generateLyricResponse(
     return "I'm here for it. Tell me the vibe — is this a hard street record, a reflective introspective track, a club banger? What's the emotion? Once I know the energy you're going for, I can help you brainstorm hooks, structure the verse, or punch up your bars.";
   }
 
-  // Default: contextual response
+  // Default: answer the user's actual wording instead of repeating a menu.
   if (nonEmpty.length === 0) {
-    return "Start writing some bars in the editor and I'll be able to give you feedback on your flow, rhyme scheme, and cadence. Or ask me to help brainstorm a hook, structure a verse, or channel a specific style.";
+    return `I read you: “${userMessage.trim()}” — but this note has no bars for me to connect it to yet. Add a few lines and I can respond to the writing itself, or tell me the feeling, scene, or problem you're trying to solve.`;
   }
 
-  let response = `I see ${totalBars} bars on the page`;
-  if (avgSyl > 0) response += ` at ${avgSyl} syllables/bar in a "${pace}" pocket`;
-  response += `. `;
+  let response = `I read you asking, “${userMessage.trim()}” — and I don't want to pretend that means something more specific than it does. On this page, I see ${totalBars} bars`;
+  if (avgSyl > 0) response += ` averaging ${avgSyl} syllables per bar in a ${pace.toLowerCase()} pocket`;
+  response += `. The most useful next move is to point me at one line or name the decision you're stuck on — meaning, wording, rhyme, or delivery.`;
   if (mode.type === 'persona') {
-    response += `You're channeling ${mode.persona.name} right now. `;
+    response += ` You're writing in ${mode.persona.name}'s mode, so I can also judge it against that approach.`;
   }
-  response += "What do you want to dig into? I can help with your flow, rhyme scheme, hook impact, or story progression.";
+  if (previousAssistant === response) {
+    return `I don't want to repeat myself. Your question was “${userMessage.trim()}”. Point to one line or tell me the choice you're weighing, and I'll give you a specific answer instead of another overview.`;
+  }
   return response;
 }
 
