@@ -75,6 +75,9 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
   });
 
   const showAlbums = filter === 'all' || filter === 'albums';
+  const latestNote = notes[0];
+  const recordingCount = notes.filter((note) => note.status === 'needs_recording').length;
+  const activeProjectCount = albums.filter((album) => notes.some((note) => note.album_id === album.id)).length;
 
   const tabs: { id: FilterTab; label: string }[] = [
     { id: 'all', label: 'All' },
@@ -99,8 +102,12 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
       {/* Header */}
       <header className="flex items-center justify-between px-5 pt-5 pb-3 flex-shrink-0">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">VerseAI Notes</h1>
-          <p className="text-xs mt-0.5" style={{ color: theme.textFaint }}>The Lyricist's Pro Studio Notepad</p>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-1.5 h-1.5 rounded-full animate-pulse-dot" style={{ background: theme.accent }} />
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: theme.accentText }}>VerseAI Studio</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Your writing room</h1>
+          <p className="text-xs mt-0.5" style={{ color: theme.textFaint }}>Notes, projects, and sound in one place</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -178,6 +185,83 @@ export function HomeView({ theme, onOpenNote, onOpenAlbum, onNewNote, onNewAlbum
           </div>
         ) : (
           <>
+            {/* Studio snapshot */}
+            {filter === 'all' && (
+              <section className="relative overflow-hidden rounded-3xl border mb-6 p-4 sm:p-5" style={{ background: `linear-gradient(135deg, ${theme.bgCard}, ${theme.bgElevated})`, borderColor: theme.border }}>
+                <div className="absolute -right-10 -top-12 w-36 h-36 rounded-full blur-3xl opacity-20" style={{ background: theme.accent }} />
+                <div className="relative">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] mb-2" style={{ color: theme.accentText }}>Session overview</p>
+                      <h2 className="text-xl font-bold tracking-tight">Keep the idea moving.</h2>
+                      <p className="text-xs leading-relaxed mt-1 max-w-[260px]" style={{ color: theme.textMuted }}>
+                        Pick up a note, shape a project, or bring a sound into the room.
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-center w-11 h-11 rounded-2xl flex-shrink-0" style={{ background: theme.accentSoft, color: theme.accentText }}>
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 mt-5">
+                    {[
+                      { label: 'Notes', value: notes.length, icon: <FileText className="w-3.5 h-3.5" /> },
+                      { label: 'Projects', value: activeProjectCount, icon: <Layers className="w-3.5 h-3.5" /> },
+                      { label: 'To record', value: recordingCount, icon: <Mic className="w-3.5 h-3.5" /> },
+                    ].map((stat) => (
+                      <div key={stat.label} className="rounded-2xl px-3 py-2.5" style={{ background: `${theme.bg}80`, border: `1px solid ${theme.border}` }}>
+                        <div className="flex items-center gap-1.5 mb-1" style={{ color: theme.textFaint }}>{stat.icon}<span className="text-[10px]">{stat.label}</span></div>
+                        <p className="text-lg font-bold leading-none">{stat.value}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2 mt-4">
+                    <button
+                      onClick={onNewNote}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-transform active:scale-[0.98]"
+                      style={{ background: theme.accent, color: theme.isDark ? '#000' : '#fff' }}
+                    >
+                      <Plus className="w-3.5 h-3.5" /> New note
+                    </button>
+                    <button
+                      onClick={() => setFilter('beats')}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-colors"
+                      style={{ background: theme.bgElevated, color: theme.text, border: `1px solid ${theme.border}` }}
+                    >
+                      <Music className="w-3.5 h-3.5" style={{ color: theme.accentText }} /> Library
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Continue writing */}
+            {filter === 'all' && latestNote && (
+              <section className="mb-6">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-xs font-bold uppercase tracking-wider" style={{ color: theme.textFaint }}>Continue writing</h2>
+                  <span className="flex items-center gap-1 text-[10px]" style={{ color: theme.textFaint }}><Clock className="w-3 h-3" /> Recently active</span>
+                </div>
+                <button
+                  onClick={() => onOpenNote(latestNote)}
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl border text-left transition-all active:scale-[0.99]"
+                  style={{ background: theme.bgCard, borderColor: theme.border }}
+                >
+                  <div className="flex items-center justify-center w-11 h-11 rounded-xl flex-shrink-0 overflow-hidden" style={{ background: latestNote.cover_art_url ? undefined : theme.accentSoft }}>
+                    {latestNote.cover_art_url ? <img src={latestNote.cover_art_url} alt="" className="w-full h-full object-cover" /> : <FileText className="w-5 h-5" style={{ color: theme.accentText }} />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold truncate">{latestNote.title}</p>
+                    <p className="text-[11px] truncate mt-0.5" style={{ color: theme.textFaint }}>
+                      {latestNote.lyrics.trim() ? latestNote.lyrics.split('\n').find((line) => line.trim()) : 'Empty sheet — ready for your first line'}
+                    </p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: theme.textFaint }} />
+                </button>
+              </section>
+            )}
+
             {/* Album Folders */}
             {showAlbums && albums.length > 0 && (
               <div className="mb-5">
