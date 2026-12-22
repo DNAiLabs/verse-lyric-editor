@@ -15,7 +15,7 @@ const STEPS: { title: string; body: string; icon: string }[] = [
   },
   {
     title: 'Write with real-time analysis',
-    body: 'Tap any note to open the editor. Every line you write is a bar: you\'ll see line numbers, live syllable counts beside each line, and matching rhymes light up in the same color as you type. The chips at the top drop section markers like [Verse 1] and [Hook] right where your cursor is.',
+    body: 'Tap any note to open the editor. The Live analysis strip tells you exactly what the numbers mean: each line is one bar, the labeled badge shows that line\'s syllable count, and a colored dot appears when the line matches an end rhyme. The active line and all totals update as you type.',
     icon: '✍️',
   },
   {

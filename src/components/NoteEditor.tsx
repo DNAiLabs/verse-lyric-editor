@@ -62,6 +62,7 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
   const [showManageModal, setShowManageModal] = useState(false);
   const [photoModal, setPhotoModal] = useState<NotePhoto | null>(null);
   const [statusDropdown, setStatusDropdown] = useState(false);
+  const [cursorLine, setCursorLine] = useState(0);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -125,7 +126,8 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
   const totalBars = getTotalBars(lines);
   const avgSyl = getAvgSyllablesPerBar(lines);
   const flowPace = getFlowPace(bpm, avgSyl);
-  const { lineRhymeColors } = detectRhymes(lines);
+  const { lineRhymeColors, groups: rhymeGroups } = detectRhymes(lines);
+  const currentLine = lines[cursorLine];
   const suggestions = generateSuggestions(lines, mode, bpm);
 
 
@@ -175,12 +177,22 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
     setLyrics('');
   };
 
+  const updateCursorLine = (value: string, position: number) => {
+    setCursorLine(value.slice(0, position).split('\n').length - 1);
+  };
+
+  const handleLyricsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setLyrics(e.target.value);
+    updateCursorLine(e.target.value, e.target.selectionStart);
+  };
+
   const insertSection = (chip: string) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     const start = textarea.selectionStart;
     const newLyrics = lyrics.slice(0, start) + chip + '\n' + lyrics.slice(start);
     setLyrics(newLyrics);
+    updateCursorLine(newLyrics, start + chip.length);
     setTimeout(() => {
       textarea.focus();
       textarea.setSelectionRange(start + chip.length + 1, start + chip.length + 1);
@@ -302,6 +314,24 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
         ))}
       </div>
 
+      {/* Live analysis guide */}
+      <div className="flex items-center gap-2 px-4 py-2 overflow-x-auto flex-shrink-0" style={{ background: theme.bgElevated, borderBottom: `1px solid ${theme.border}` }}>
+        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap" style={{ color: theme.accentText }}>
+          <Activity className="w-3 h-3" /> Live analysis
+        </div>
+        <div className="w-px h-3 flex-shrink-0" style={{ background: theme.border }} />
+        <span className="text-[11px] whitespace-nowrap" style={{ color: theme.textMuted }}>
+          Line {Math.min(cursorLine + 1, Math.max(lines.length, 1))}:
+        </span>
+        <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold whitespace-nowrap" style={{ background: theme.accentSoft, color: theme.accentText }}>
+          {currentLine?.isSection ? 'section' : `${currentLine?.syllables ?? 0} syl`}
+        </span>
+        <span className="text-[10px] whitespace-nowrap" style={{ color: theme.textFaint }}>1 line = 1 bar</span>
+        <span className="flex items-center gap-1 text-[10px] whitespace-nowrap" style={{ color: theme.textFaint }}>
+          <span className="w-1.5 h-1.5 rounded-full" style={{ background: lineRhymeColors.get(cursorLine) ?? theme.border }} /> matching end rhyme
+        </span>
+      </div>
+
       {/* Audio Player */}
       {audioUrl && (
         <div className="px-4 py-2 flex-shrink-0">
@@ -315,7 +345,7 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
           {/* Line numbers */}
           <div className="sticky left-0 select-none px-3 py-4 text-right z-10" style={{ background: theme.bg }}>
             {lines.map((line) => (
-              <div key={line.lineNumber} className="text-xs leading-7 font-mono" style={{ color: line.isEmpty ? theme.border : theme.textFaint }}>
+              <div key={line.lineNumber} className={`text-xs leading-7 font-mono ${line.lineNumber - 1 === cursorLine ? 'font-bold' : ''}`} style={{ color: line.lineNumber - 1 === cursorLine ? theme.accentText : line.isEmpty ? theme.border : theme.textFaint }}>
                 {line.lineNumber}
               </div>
             ))}
@@ -327,8 +357,10 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
             <textarea
               ref={textareaRef}
               value={lyrics}
-              onChange={(e) => setLyrics(e.target.value)}
-              placeholder="Start writing your verse...&#10;&#10;Each line is a bar. Rhymes highlight in color as you type."
+              onChange={handleLyricsChange}
+              onSelect={(e) => updateCursorLine(e.currentTarget.value, e.currentTarget.selectionStart)}
+              onKeyUp={(e) => updateCursorLine(e.currentTarget.value, e.currentTarget.selectionStart)}
+              placeholder="Start writing your verse...&#10;&#10;Each line is a bar. Labeled syllable counts and rhyme dots update as you type."
               spellCheck={false}
               className="w-full h-full px-4 py-4 bg-transparent font-mono text-[15px] leading-7 resize-none focus:outline-none absolute inset-0"
               style={{ color: theme.text, caretColor: theme.accent }}
@@ -356,7 +388,7 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
                               color: line.syllables > 16 ? '#f87171' : line.syllables > 12 ? '#fbbf24' : theme.accentText,
                             }}
                           >
-                            {line.syllables}
+                            {line.syllables} syl
                           </span>
                         </div>
                       )}
@@ -399,9 +431,13 @@ export function NoteEditor({ note, personas, flowProfiles, theme, onBack, onPers
           <Zap className="w-3 h-3" /> {flowPace}
         </div>
         <div className="w-px h-3" style={{ background: theme.border }} />
+        <div className="flex items-center gap-1.5" style={{ color: theme.textFaint }}>
+          <Activity className="w-3 h-3" /> {rhymeGroups.length} Rhyme{rhymeGroups.length === 1 ? '' : 's'}
+        </div>
+        <div className="w-px h-3" style={{ background: theme.border }} />
         <div className="flex items-center gap-1.5">
           <div className="w-1.5 h-1.5 rounded-full animate-pulse-dot" style={{ background: theme.accent }} />
-          <span className="font-medium" style={{ color: theme.accentText }}>Engine Ready</span>
+          <span className="font-medium" style={{ color: theme.accentText }}>Live</span>
         </div>
       </footer>
 
