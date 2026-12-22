@@ -17,6 +17,8 @@
 ## Visual design & UX direction
 
 - Views: home (notes list), note editor, album view, "Library" tab; bottom-docked persistent audio player.
+- Theming: palette selection now works in both light and dark modes. Light mode gained its own palettes (Daylight Mint, Ocean, Amber, Crimson, Steel) — previously light mode locked to one fixed theme with no color choice. Theme system resolves light/dark palettes symmetrically.
+- Typography: deliberately kept the system font; a custom font was floated but rejected as an oversized visual decision for the current polish stage.
 - Library UX: badges distinguishing beats vs tracks; filter chips (All / Beats / Tracks); uploads accept common audio formats (MP3, WAV, M4A, AAC, OGG, FLAC, AIFF, etc.).
 - Discovery: three-dot home menu (tour, import, library), "?" for tour, contextual per-note menus (attach track, move to folder, delete). Delete confirms directly, no overlay.
 - Favor evident affordances and rich sample content over plain text lists.
@@ -30,7 +32,8 @@
 - Import implemented as paste + multi-file picker, not third-party integrations.
 - Auth/security: Supabase auth; keep references to secure storage, never expose credentials in code or memory.
 - Part-2 recorder scope: drop word-by-word karaoke highlighting; skip live suggestions during recording. Keep current-section label, auto-scroll lyrics, clean mic capture, take management, and playing the attached beat in headphones while recording.
-- Lyric chat AI (fixed): it is rule-based, not a live LLM. Unknown messages previously hit one repeating canned fallback; now handles meta-questions, greetings, open-ended prompts, and repeats directly, and grounds replies in the note's actual bars/syllable/rhyme data. Deliberately NOT connecting a real LLM yet — treat that as a separate, deliberate provider decision to control cost.
+- Lyric chat AI (fixed): rule-based, not a live LLM. Handles meta-questions, greetings, open-ended prompts, and repeats; grounds replies in the note's actual bars/syllable/rhyme data. Real LLM wiring is a separate deliberate provider decision for cost control.
+- Budget: ~108k credits remaining after the light-mode palette fix; agreed priority is one focused home-screen polish pass, then the recorder.
 
 ## Open questions & assumptions
 
@@ -40,4 +43,4 @@
 - Whether imported notes should auto-file into an album is unresolved.
 - Sample/walkthrough note is deletable; unclear if users can re-seed it.
 - Whether/when to wire a real LLM into Lyric chat (provider, cost) is deferred and undecided.
-- User is token/credit-conscious; keep changes batched and efficient.
+- User is token/credit-conscious; keep changes batched and efficient; confirm remaining budget suffices for the home-screen polish pass and start of recorder work.
